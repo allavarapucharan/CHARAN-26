@@ -1,0 +1,133 @@
+# CHARAN-26
+The Smart Employee Performance Evaluation and Bonus Management System is a data-driven platform that automates employee assessment using key metrics like attendance, productivity, and task completion. It ensures fair evaluation, provides analytics insights, and enables transparent, performance-based bonus allocation.”
+import json
+from datetime import datetime
+
+class Employee:
+    def __init__(self, emp_id, name, department, salary):
+        self.emp_id = emp_id
+        self.name = name
+        self.department = department
+        self.salary = salary
+        self.performance_scores = []
+
+    def add_performance_score(self, score):
+        if 0 <= score <= 100:
+            self.performance_scores.append(score)
+        else:
+            print("Score must be between 0 and 100")
+
+    def average_score(self):
+        if not self.performance_scores:
+            return 0
+        return sum(self.performance_scores) / len(self.performance_scores)
+
+    def calculate_bonus(self):
+        avg = self.average_score()
+        if avg >= 90:
+            return self.salary * 0.20
+        elif avg >= 75:
+            return self.salary * 0.10
+        elif avg >= 60:
+            return self.salary * 0.05
+        else:
+            return 0
+
+    def to_dict(self):
+        return {
+            "emp_id": self.emp_id,
+            "name": self.name,
+            "department": self.department,
+            "salary": self.salary,
+            "scores": self.performance_scores
+        }
+
+
+class PerformanceSystem:
+    def __init__(self, file_name="employees.json"):
+        self.file_name = file_name
+        self.employees = {}
+        self.load_data()
+
+    def add_employee(self, emp):
+        self.employees[emp.emp_id] = emp
+
+    def add_score(self, emp_id, score):
+        if emp_id in self.employees:
+            self.employees[emp_id].add_performance_score(score)
+        else:
+            print("Employee not found")
+
+    def evaluate_all(self):
+        print("\n--- Performance Report ---")
+        for emp in self.employees.values():
+            avg = emp.average_score()
+            bonus = emp.calculate_bonus()
+            print(f"ID: {emp.emp_id}, Name: {emp.name}")
+            print(f"Average Score: {avg:.2f}")
+            print(f"Bonus: ₹{bonus:.2f}")
+            print("-" * 30)
+
+    def save_data(self):
+        data = [emp.to_dict() for emp in self.employees.values()]
+        with open(self.file_name, "w") as f:
+            json.dump(data, f, indent=4)
+
+    def load_data(self):
+        try:
+            with open(self.file_name, "r") as f:
+                data = json.load(f)
+                for emp_data in data:
+                    emp = Employee(
+                        emp_data["emp_id"],
+                        emp_data["name"],
+                        emp_data["department"],
+                        emp_data["salary"]
+                    )
+                    emp.performance_scores = emp_data["scores"]
+                    self.employees[emp.emp_id] = emp
+        except FileNotFoundError:
+            pass
+
+
+# ---------------------- CLI Interface ----------------------
+
+def main():
+    system = PerformanceSystem()
+
+    while True:
+        print("\n1. Add Employee")
+        print("2. Add Performance Score")
+        print("3. Evaluate Employees")
+        print("4. Save & Exit")
+
+        choice = input("Enter choice: ")
+
+        if choice == "1":
+            emp_id = input("Enter ID: ")
+            name = input("Enter Name: ")
+            dept = input("Enter Department: ")
+            salary = float(input("Enter Salary: "))
+
+            emp = Employee(emp_id, name, dept, salary)
+            system.add_employee(emp)
+
+        elif choice == "2":
+            emp_id = input("Enter Employee ID: ")
+            score = float(input("Enter Score (0-100): "))
+            system.add_score(emp_id, score)
+
+        elif choice == "3":
+            system.evaluate_all()
+
+        elif choice == "4":
+            system.save_data()
+            print("Data saved. Exiting...")
+            break
+
+        else:
+            print("Invalid choice")
+
+
+if __name__ == "__main__":
+    main()
